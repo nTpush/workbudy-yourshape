@@ -211,6 +211,14 @@ final class AppState: ObservableObject {
         projects = store.fetchProjects()
     }
 
+    /// 清空本机保存的全部作品及关联文件，不影响当前草稿。
+    func clearAllSavedProjects() {
+        for project in projects {
+            store.deleteProject(id: project.id)
+        }
+        projects = store.fetchProjects()
+    }
+
     private func reindexPhotos() {
         for index in currentDraft.photos.indices {
             currentDraft.photos[index].order = index

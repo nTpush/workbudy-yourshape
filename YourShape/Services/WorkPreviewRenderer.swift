@@ -104,17 +104,17 @@ enum WorkPreviewRenderer {
             let top = rect.minY, bottom = rect.maxY
             path.move(to: CGPoint(x: cx, y: bottom))
             path.addCurve(to: CGPoint(x: rect.minX, y: top + h * 0.34),
-                          control1: CGPoint(x: cx - w * 0.10, y: bottom - h * 0.22),
-                          control2: CGPoint(x: rect.minX, y: top + h * 0.62))
+                          controlPoint1: CGPoint(x: cx - w * 0.10, y: bottom - h * 0.22),
+                          controlPoint2: CGPoint(x: rect.minX, y: top + h * 0.62))
             path.addCurve(to: CGPoint(x: cx, y: top + h * 0.28),
-                          control1: CGPoint(x: rect.minX, y: top + h * 0.06),
-                          control2: CGPoint(x: cx - w * 0.24, y: top + h * 0.02))
+                          controlPoint1: CGPoint(x: rect.minX, y: top + h * 0.06),
+                          controlPoint2: CGPoint(x: cx - w * 0.24, y: top + h * 0.02))
             path.addCurve(to: CGPoint(x: rect.maxX, y: top + h * 0.34),
-                          control1: CGPoint(x: cx + w * 0.24, y: top + h * 0.02),
-                          control2: CGPoint(x: rect.maxX, y: top + h * 0.06))
+                          controlPoint1: CGPoint(x: cx + w * 0.24, y: top + h * 0.02),
+                          controlPoint2: CGPoint(x: rect.maxX, y: top + h * 0.06))
             path.addCurve(to: CGPoint(x: cx, y: bottom),
-                          control1: CGPoint(x: rect.maxX, y: top + h * 0.62),
-                          control2: CGPoint(x: cx + w * 0.10, y: bottom - h * 0.22))
+                          controlPoint1: CGPoint(x: rect.maxX, y: top + h * 0.62),
+                          controlPoint2: CGPoint(x: cx + w * 0.10, y: bottom - h * 0.22))
             path.close()
             return path
         case "star":

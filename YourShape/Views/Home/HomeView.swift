@@ -25,7 +25,7 @@ struct HomeView: View {
                 }
 
                 VStack(alignment: .leading, spacing: AppSpacing.cardInner) {
-                    SectionHeader(title: copy[.featuredCases], subtitle: copy[.featuredCasesSubtitle])
+                    SectionHeader(title: copy[.featuredCases])
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppSpacing.normal),
                                              count: 2),
                               spacing: AppSpacing.section) {

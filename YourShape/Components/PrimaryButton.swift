@@ -25,6 +25,5 @@ struct PrimaryButton: View {
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)
-        .accessibilityHint(isDisabled ? "第一阶段暂未开放" : "")
     }
 }

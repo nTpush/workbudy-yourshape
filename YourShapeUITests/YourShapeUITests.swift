@@ -23,7 +23,7 @@ final class YourShapeUITests: XCTestCase {
         // 首页 → 创作设置（携带默认爱心形状）
         app.buttons["开始创作"].tap()
         waitForNavBar("创作设置", in: app)
-        waitForText("当前形状：爱心 · 模板 tpl_heart", in: app)
+        waitForText("当前形状：爱心", in: app)
 
         // 选择照片入口真正改变状态
         app.buttons["选择照片"].tap()
@@ -31,7 +31,7 @@ final class YourShapeUITests: XCTestCase {
 
         // 形状选择真正改变状态
         app.buttons["星形"].tap()
-        waitForText("当前形状：星形 · 模板 tpl_star", in: app)
+        waitForText("当前形状：星形", in: app)
 
         // 创作设置 → 拼图编辑 → 作品预览
         app.buttons["生成拼图"].tap()
@@ -48,7 +48,7 @@ final class YourShapeUITests: XCTestCase {
 
         app.buttons["返回创作设置"].firstMatch.tap()
         waitForNavBar("创作设置", in: app)
-        waitForText("当前形状：星形 · 模板 tpl_star", in: app)
+        waitForText("当前形状：星形", in: app)
         waitForText("3 张", in: app)
     }
 
@@ -58,7 +58,7 @@ final class YourShapeUITests: XCTestCase {
 
         // 案例携带对应形状模板进入创作
         app.buttons["爱心拼图，使用爱心模板创作"].tap()
-        waitForText("当前形状：爱心 · 模板 tpl_heart", in: app)
+        waitForText("当前形状：爱心", in: app)
         app.buttons["选择照片"].tap()
         waitForText("3 张", in: app)
 
@@ -108,7 +108,7 @@ final class YourShapeUITests: XCTestCase {
 
         app.buttons["Start Creating"].tap()
         waitForNavBar("Create", in: app)
-        waitForText("Shape: Heart · Template tpl_heart", in: app)
+        waitForText("Shape: Heart", in: app)
 
         app.buttons["Back"].firstMatch.tap()
         waitForText("A collection of moments, shaped to be seen.", in: app)

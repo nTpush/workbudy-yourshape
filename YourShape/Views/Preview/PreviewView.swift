@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 04 作品预览：高清预览骨架、背景设置、保存/分享预留入口与返回编辑。
+/// 04 作品预览：作品预览、背景设置、本地保存与返回编辑。
 struct PreviewView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var router: AppRouter
@@ -8,6 +8,9 @@ struct PreviewView: View {
     let projectID: UUID
     @State private var showsBackgroundSheet = false
     @State private var showsSavedAlert = false
+    @State private var showsExportAlert = false
+    @State private var exportAlertTitle = ""
+    @State private var exportAlertMessage = ""
 
     private var copy: AppCopy { appState.copy }
 
@@ -55,8 +58,9 @@ struct PreviewView: View {
                         appState.saveCurrentWork()
                         showsSavedAlert = true
                     }
-                    SecondaryButton(title: copy[.saveToPhotos], systemImage: "photo", isDisabled: true) {}
-                    SecondaryButton(title: copy[.shareWork], systemImage: "square.and.arrow.up", isDisabled: true) {}
+                    SecondaryButton(title: copy[.exportImage], systemImage: "photo") {
+                        exportImage()
+                    }
                     Text(copy[.exportNote])
                         .font(AppTypography.caption())
                         .foregroundStyle(AppColors.secondaryText)
@@ -101,7 +105,31 @@ struct PreviewView: View {
         } message: {
             Text(copy[.workSavedMessage])
         }
+        .alert(exportAlertTitle, isPresented: $showsExportAlert) {
+            Button(copy[.close], role: .cancel) {}
+        } message: {
+            Text(exportAlertMessage)
+        }
         .onAppear { appState.setStep(.preview) }
+    }
+
+    private func exportImage() {
+        let image = WorkImageResolver.uiImage(for: project) ?? WorkPreviewRenderer.render(project: project)
+        let titleBinding = $exportAlertTitle
+        let messageBinding = $exportAlertMessage
+        let showsBinding = $showsExportAlert
+        let successTitle = copy[.exportSuccessTitle]
+        let successMessage = copy[.exportSuccessMessage]
+        let failureTitle = copy[.exportFailureTitle]
+        let failureMessage = copy[.exportFailureMessage]
+
+        LocalPhotoSaver.saveToPhotos(image) { success in
+            DispatchQueue.main.async {
+                titleBinding.wrappedValue = success ? successTitle : failureTitle
+                messageBinding.wrappedValue = success ? successMessage : failureMessage
+                showsBinding.wrappedValue = true
+            }
+        }
     }
 
     private var backgroundName: String {

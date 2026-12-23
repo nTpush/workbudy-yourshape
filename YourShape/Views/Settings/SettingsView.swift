@@ -1,12 +1,14 @@
 import SwiftUI
+import UIKit
 
-/// 06 设置与关于：第一阶段仅建立界面结构与本地说明内容。
+/// 06 设置与关于：版本信息、本地存储管理、相册权限说明、联系作者与本地说明内容。
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var router: AppRouter
+    @Environment(\.openURL) private var openURL
 
     private enum Detail: String, CaseIterable, Identifiable {
-        case privacy, terms, contact, rate, about
+        case privacy, terms, about
 
         var id: String { rawValue }
 
@@ -14,8 +16,6 @@ struct SettingsView: View {
             switch self {
             case .privacy: return .privacy
             case .terms: return .terms
-            case .contact: return .contact
-            case .rate: return .rate
             case .about: return .about
             }
         }
@@ -24,8 +24,6 @@ struct SettingsView: View {
             switch self {
             case .privacy: return .privacyContent
             case .terms: return .termsContent
-            case .contact: return .contactContent
-            case .rate: return .rateContent
             case .about: return .aboutContent
             }
         }
@@ -34,16 +32,23 @@ struct SettingsView: View {
             switch self {
             case .privacy: return "hand.raised"
             case .terms: return "doc.text"
-            case .contact: return "envelope"
-            case .rate: return "star"
             case .about: return "info.circle"
             }
         }
     }
 
     @State private var activeDetail: Detail? = nil
+    @State private var showsCopyAlert = false
+    @State private var showsClearConfirm = false
 
     private var copy: AppCopy { appState.copy }
+
+    private var versionLine: String {
+        let info = Bundle.main.infoDictionary
+        let shortVersion = info?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        let buildNumber = info?["CFBundleVersion"] as? String ?? "1"
+        return copy.format(.versionLine, shortVersion, buildNumber)
+    }
 
     var body: some View {
         List {
@@ -58,7 +63,7 @@ struct SettingsView: View {
                         Text(copy[.brandName])
                             .font(AppTypography.cardTitle())
                             .foregroundStyle(AppColors.primaryText)
-                        Text(copy[.versionLine])
+                        Text(versionLine)
                             .font(AppTypography.caption())
                             .foregroundStyle(AppColors.secondaryText)
                     }
@@ -66,7 +71,88 @@ struct SettingsView: View {
                 .padding(.vertical, AppSpacing.small)
             }
 
+            Section(copy[.localStorage]) {
+                HStack(spacing: AppSpacing.normal) {
+                    Image(systemName: "internaldrive")
+                        .font(.system(size: 16))
+                        .foregroundStyle(AppColors.accent)
+                        .frame(width: 24)
+                    Text(copy.format(.savedWorksCount,
+                                     appState.projects.count,
+                                     ProjectStore.maxSavedProjects))
+                        .font(AppTypography.body())
+                        .foregroundStyle(AppColors.primaryText)
+                }
+                .padding(.vertical, 4)
+
+                Button(copy[.clearWorks], role: .destructive) {
+                    showsClearConfirm = true
+                }
+                .font(AppTypography.body())
+                .disabled(appState.projects.isEmpty)
+            }
+
+            Section(copy[.photoPermission]) {
+                VStack(alignment: .leading, spacing: AppSpacing.small) {
+                    Text(copy[.photoPermissionContent])
+                        .font(AppTypography.caption())
+                        .foregroundStyle(AppColors.secondaryText)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(url)
+                        }
+                    } label: {
+                        HStack(spacing: AppSpacing.tight) {
+                            Text(copy[.openSystemSettings])
+                                .font(AppTypography.body())
+                                .foregroundStyle(AppColors.accent)
+                            Image(systemName: "arrow.up.right.square")
+                                .font(.system(size: 13))
+                                .foregroundStyle(AppColors.accent)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.vertical, 4)
+            }
+
             Section(copy[.infoSupport]) {
+                HStack(spacing: AppSpacing.normal) {
+                    Image(systemName: "envelope")
+                        .font(.system(size: 16))
+                        .foregroundStyle(AppColors.accent)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(copy[.contactAuthor])
+                            .font(AppTypography.body())
+                            .foregroundStyle(AppColors.primaryText)
+                        Text(AppAuthorInfo.contactEmail)
+                            .font(AppTypography.caption())
+                            .foregroundStyle(AppColors.secondaryText)
+                    }
+                    Spacer(minLength: AppSpacing.small)
+                    Button {
+                        UIPasteboard.general.string = AppAuthorInfo.contactEmail
+                        showsCopyAlert = true
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 15))
+                            .foregroundStyle(AppColors.accent)
+                            .frame(width: 32, height: 32)
+                            .background(AppColors.surface, in: Circle())
+                            .overlay {
+                                Circle().stroke(AppColors.divider, lineWidth: 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings_copyEmail")
+                    .accessibilityLabel(copy[.copyEmail])
+                }
+                .padding(.vertical, 4)
+
                 ForEach(Detail.allCases) { detail in
                     Button {
                         activeDetail = detail
@@ -88,6 +174,7 @@ struct SettingsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings_\(detail.rawValue)")
                 }
             }
 
@@ -107,23 +194,40 @@ struct SettingsView: View {
         .navigationTitle(copy[.settingsAbout])
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $activeDetail) { detail in
-            VStack(alignment: .leading, spacing: AppSpacing.section) {
-                Text(copy[detail.titleKey])
-                    .font(AppTypography.pageTitle(26))
-                    .foregroundStyle(AppColors.primaryText)
-                    .padding(.top, AppSpacing.large)
-                ScrollView {
-                    Text(copy[detail.contentKey])
-                        .font(AppTypography.body())
-                        .foregroundStyle(AppColors.secondaryText)
-                        .lineSpacing(6)
-                }
-                Spacer()
-                SecondaryButton(title: copy[.close]) { activeDetail = nil }
-            }
-            .appPagePadding()
-            .background(AppColors.background)
-            .presentationDetents([.medium])
+            detailSheet(detail)
         }
+        .alert(copy[.emailCopiedTitle], isPresented: $showsCopyAlert) {
+            Button(copy[.done], role: .cancel) {}
+        } message: {
+            Text(copy[.emailCopiedMessage])
+        }
+        .alert(copy[.clearWorksConfirmTitle], isPresented: $showsClearConfirm) {
+            Button(copy[.clearWorks], role: .destructive) {
+                appState.clearAllSavedProjects()
+            }
+            Button(copy[.close], role: .cancel) {}
+        } message: {
+            Text(copy[.clearWorksConfirmMessage])
+        }
+    }
+
+    private func detailSheet(_ detail: Detail) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.section) {
+            Text(copy[detail.titleKey])
+                .font(AppTypography.pageTitle(26))
+                .foregroundStyle(AppColors.primaryText)
+                .padding(.top, AppSpacing.large)
+            ScrollView {
+                Text(copy[detail.contentKey])
+                    .font(AppTypography.body())
+                    .foregroundStyle(AppColors.secondaryText)
+                    .lineSpacing(6)
+            }
+            Spacer()
+            SecondaryButton(title: copy[.close]) { activeDetail = nil }
+        }
+        .appPagePadding()
+        .background(AppColors.background)
+        .presentationDetents([.medium])
     }
 }

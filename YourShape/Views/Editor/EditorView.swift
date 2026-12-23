@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 03 拼图编辑：核心页面骨架。第一阶段使用本地占位预览图与可交互的配置入口。
+/// 03 拼图编辑：预览区与可交互的配置入口。
 struct EditorView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var router: AppRouter
@@ -36,10 +36,6 @@ struct EditorView: View {
                                      Int((project.configuration.density * 100).rounded())))
                         .font(AppTypography.caption())
                         .foregroundStyle(AppColors.secondaryText)
-                    Text(copy[.placeholderPreview])
-                        .font(AppTypography.caption())
-                        .foregroundStyle(AppColors.secondaryText)
-                        .lineSpacing(2)
                 }
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())],
@@ -56,14 +52,7 @@ struct EditorView: View {
                     SecondaryButton(title: copy[.overallSize], systemImage: "arrow.up.left.and.arrow.down.right") {
                         activeSheet = .scale
                     }
-                    SecondaryButton(title: copy[.undo], systemImage: "arrow.uturn.backward", isDisabled: true) {}
-                    SecondaryButton(title: copy[.redo], systemImage: "arrow.uturn.forward", isDisabled: true) {}
                 }
-
-                Text(copy[.undoNote])
-                    .font(AppTypography.caption())
-                    .foregroundStyle(AppColors.secondaryText)
-                    .lineSpacing(2)
 
                 if fromGallery {
                     SecondaryButton(title: copy[.backToCreate], systemImage: "plus.circle") {

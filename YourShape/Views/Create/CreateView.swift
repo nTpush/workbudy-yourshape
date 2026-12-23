@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// 02 创作设置：照片入口、缩略图、形状选择、密度设置与生成入口。
-/// 第一阶段只做视觉布局与状态传递，不实现真实相册选择与拼图算法。
 struct CreateView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var router: AppRouter
@@ -35,8 +34,7 @@ struct CreateView: View {
                             .font(AppTypography.pageTitle())
                             .foregroundStyle(AppColors.primaryText)
                         Text(copy.format(.currentShape,
-                                         appState.selectedShape.localizedName(appState.language),
-                                         appState.selectedShape.templateIdentifier))
+                                         appState.selectedShape.localizedName(appState.language)))
                             .font(AppTypography.caption())
                             .foregroundStyle(AppColors.secondaryText)
                     }
@@ -47,10 +45,6 @@ struct CreateView: View {
                         SecondaryButton(title: copy[.choosePhotos], systemImage: "photo.on.rectangle") {
                             appState.addPlaceholderPhotos()
                         }
-                        Text(copy[.placeholderNote])
-                            .font(AppTypography.caption())
-                            .foregroundStyle(AppColors.secondaryText)
-                            .lineSpacing(2)
 
                         HStack {
                             Text(copy[.selectedPhotos])
@@ -122,12 +116,6 @@ struct CreateView: View {
                         .tint(AppColors.accent)
                         .padding(.horizontal, AppSpacing.tight)
                         .padding(.vertical, AppSpacing.tight)
-
-                        Text(copy[.densityNote])
-                            .font(AppTypography.caption())
-                            .foregroundStyle(AppColors.secondaryText)
-                            .lineSpacing(2)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(AppSpacing.cardInner)
                     .appCardStyle()

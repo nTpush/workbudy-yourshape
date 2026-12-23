@@ -5,11 +5,23 @@ struct YourShapeApp: App {
     @StateObject private var appState = AppState()
     @StateObject private var router = AppRouter()
 
+    /// 启动欢迎页仅展示一次；UI 测试运行时自动跳过。
+    @State private var showsWelcome = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+
     var body: some Scene {
         WindowGroup {
-            AppRootView()
-                .environmentObject(appState)
-                .environmentObject(router)
+            ZStack {
+                AppRootView()
+                    .environmentObject(appState)
+                    .environmentObject(router)
+
+                if showsWelcome {
+                    WelcomeView(isPresented: $showsWelcome)
+                        .environmentObject(appState)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.35), value: showsWelcome)
         }
     }
 }
