@@ -47,6 +47,15 @@ struct GalleryView: View {
         }
         .background(AppColors.background)
         .navigationBarHidden(true)
+        .safeAreaInset(edge: .bottom) {
+            if appState.canUndoDelete {
+                undoDeleteToast
+                    .padding(.horizontal, AppSpacing.pageHorizontal)
+                    .padding(.bottom, AppSpacing.small)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: appState.canUndoDelete)
         .fullScreenCover(item: $previewing) { target in
             WorkPreviewSheet(
                 project: target.project,
@@ -55,6 +64,28 @@ struct GalleryView: View {
                     : target.project.name
             )
         }
+    }
+
+    private var undoDeleteToast: some View {
+        HStack(spacing: AppSpacing.normal) {
+            Text(copy[.workDeleted])
+                .font(AppTypography.body())
+                .foregroundStyle(AppColors.primaryText)
+            Spacer()
+            Button {
+                appState.undoDeleteProject()
+            } label: {
+                Text(copy[.undoDelete])
+                    .font(AppTypography.button())
+                    .foregroundStyle(AppColors.accent)
+                    .padding(.horizontal, AppSpacing.small)
+                    .padding(.vertical, AppSpacing.tight)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("gallery_undoDelete")
+        }
+        .padding(AppSpacing.cardInner)
+        .appCardStyle()
     }
 
     private func projectCard(_ project: Project, isDemo: Bool) -> some View {
@@ -120,7 +151,7 @@ struct GalleryView: View {
                     .buttonStyle(.plain)
 
                     Button {
-                        appState.deleteSavedProject(id: project.id)
+                        appState.requestDeleteProject(id: project.id)
                     } label: {
                         Image(systemName: "trash")
                             .font(.system(size: 13))
@@ -260,6 +291,7 @@ private struct WorkPreviewSheet: View {
 
     private func exportImage() {
         guard let image = WorkImageResolver.uiImage(for: project) else {
+            HapticFeedback.error()
             exportAlertTitle = copy[.exportFailureTitle]
             exportAlertMessage = copy[.exportFailureMessage]
             showsExportAlert = true
@@ -275,6 +307,7 @@ private struct WorkPreviewSheet: View {
 
         LocalPhotoSaver.saveToPhotos(image) { success in
             DispatchQueue.main.async {
+                if success { HapticFeedback.success() } else { HapticFeedback.error() }
                 titleBinding.wrappedValue = success ? successTitle : failureTitle
                 messageBinding.wrappedValue = success ? successMessage : failureMessage
                 showsBinding.wrappedValue = true

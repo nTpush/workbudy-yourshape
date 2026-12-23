@@ -57,6 +57,7 @@ struct AppCopy {
         case editorTitle, backToCreate, backToWorks, unnamedProject
         case editorSummary
         case replacePhotos, reorderPhotos, adjustSpacing, overallSize, adjustSizeTitle
+        case photoAssignment, assignmentSequential, assignmentShuffled, assignmentBalanced
 
         // 作品预览
         case previewTitle, previewSummary
@@ -69,11 +70,11 @@ struct AppCopy {
 
         // 我的作品
         case gallerySummary, noSavedWorks, noSavedMessage, goCreate
-        case previewWork, continueEdit, deleteAccessibility
+        case previewWork, continueEdit, deleteAccessibility, workDeleted, undoDelete
 
         // 设置与关于
         case privacy, terms, about
-        case privacyContent, termsContent, aboutContent
+        case termsContent, aboutContent
         case contactAuthor, copyEmail, emailCopiedTitle, emailCopiedMessage
         case localStorage, savedWorksCount, clearWorks, clearWorksConfirmTitle, clearWorksConfirmMessage
         case photoPermission, photoPermissionContent, openSystemSettings
@@ -182,6 +183,10 @@ struct AppCopy {
             .adjustSpacing: "调整间距",
             .overallSize: "整体大小",
             .adjustSizeTitle: "调整整体大小",
+            .photoAssignment: "照片分配",
+            .assignmentSequential: "顺序",
+            .assignmentShuffled: "随机",
+            .assignmentBalanced: "均衡",
 
             .previewTitle: "作品预览",
             .previewSummary: "形状：%@ · 背景：%@",
@@ -212,11 +217,12 @@ struct AppCopy {
             .previewWork: "预览作品",
             .continueEdit: "继续编辑",
             .deleteAccessibility: "删除 %@",
+            .workDeleted: "已删除作品",
+            .undoDelete: "撤销",
 
             .privacy: "隐私政策",
             .terms: "用户协议",
             .about: "关于聚形",
-            .privacyContent: "聚形是一款纯本地离线创作工具。你的照片不会上传至任何服务器，App 不接入网络 API、不收集个人数据、不需要注册登录。所有作品与编辑记录均保存在本机沙盒中。",
             .termsContent: "本应用仅供个人照片创作与本地保存使用。请确认你拥有所导入照片的合法使用权。所有作品仅保存在本机沙盒，不提供云端同步。",
             .aboutContent: "聚形（YourShape）——瞬间的集合，成为可被看见的形状。\n\n将多张照片组合成爱心、星形、圆形、字母、数字等独特形状。坚持纯本地架构：无账号、无服务器、无网络依赖。",
             .contactAuthor: "联系作者",
@@ -304,6 +310,10 @@ struct AppCopy {
             .adjustSpacing: "Adjust Spacing",
             .overallSize: "Overall Size",
             .adjustSizeTitle: "Adjust Overall Size",
+            .photoAssignment: "Photo Assignment",
+            .assignmentSequential: "Orderly",
+            .assignmentShuffled: "Random",
+            .assignmentBalanced: "Balanced",
 
             .previewTitle: "Preview",
             .previewSummary: "Shape: %@ · Background: %@",
@@ -334,11 +344,12 @@ struct AppCopy {
             .previewWork: "Preview Work",
             .continueEdit: "Continue Editing",
             .deleteAccessibility: "Delete %@",
+            .workDeleted: "Work Deleted",
+            .undoDelete: "Undo",
 
             .privacy: "Privacy Policy",
             .terms: "Terms of Use",
             .about: "About YourShape",
-            .privacyContent: "YourShape is a fully offline local creation tool. Your photos are never uploaded to any server. The app uses no network APIs, collects no personal data, and requires no account. All works and editing records stay in your device sandbox.",
             .termsContent: "This app is intended for personal photo creation and local storage only. Please make sure you have the right to use any photos you import. All works stay in your device sandbox with no cloud sync.",
             .aboutContent: "YourShape (聚形) — A collection of moments, shaped to be seen.\n\nCombine multiple photos into hearts, stars, circles, letters, numbers and more. Completely local: no account, no server, no network dependency.",
             .contactAuthor: "Contact",

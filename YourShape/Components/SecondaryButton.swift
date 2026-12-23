@@ -8,7 +8,10 @@ struct SecondaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            HapticFeedback.light()
+            action()
+        } label: {
             HStack(spacing: AppSpacing.small) {
                 if let systemImage {
                     Image(systemName: systemImage)

@@ -8,13 +8,12 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
 
     private enum Detail: String, CaseIterable, Identifiable {
-        case privacy, terms, about
+        case terms, about
 
         var id: String { rawValue }
 
         var titleKey: AppCopy.Key {
             switch self {
-            case .privacy: return .privacy
             case .terms: return .terms
             case .about: return .about
             }
@@ -22,7 +21,6 @@ struct SettingsView: View {
 
         var contentKey: AppCopy.Key {
             switch self {
-            case .privacy: return .privacyContent
             case .terms: return .termsContent
             case .about: return .aboutContent
             }
@@ -30,7 +28,6 @@ struct SettingsView: View {
 
         var symbol: String {
             switch self {
-            case .privacy: return "hand.raised"
             case .terms: return "doc.text"
             case .about: return "info.circle"
             }
@@ -136,6 +133,7 @@ struct SettingsView: View {
                     Spacer(minLength: AppSpacing.small)
                     Button {
                         UIPasteboard.general.string = AppAuthorInfo.contactEmail
+                        HapticFeedback.success()
                         showsCopyAlert = true
                     } label: {
                         Image(systemName: "doc.on.doc")
@@ -152,6 +150,28 @@ struct SettingsView: View {
                     .accessibilityLabel(copy[.copyEmail])
                 }
                 .padding(.vertical, 4)
+
+                Button {
+                    openURL(AppLinks.privacyPolicyURL)
+                } label: {
+                    HStack(spacing: AppSpacing.normal) {
+                        Image(systemName: "hand.raised")
+                            .font(.system(size: 16))
+                            .foregroundStyle(AppColors.accent)
+                            .frame(width: 24)
+                        Text(copy[.privacy])
+                            .font(AppTypography.body())
+                            .foregroundStyle(AppColors.primaryText)
+                        Spacer()
+                        Image(systemName: "arrow.up.right.square")
+                            .font(.system(size: 12))
+                            .foregroundStyle(AppColors.secondaryText)
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings_privacy")
 
                 ForEach(Detail.allCases) { detail in
                     Button {

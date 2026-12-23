@@ -8,7 +8,10 @@ struct PrimaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            HapticFeedback.light()
+            action()
+        } label: {
             HStack(spacing: AppSpacing.small) {
                 Text(title)
                     .font(AppTypography.button())

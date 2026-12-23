@@ -90,9 +90,9 @@ final class YourShapeUITests: XCTestCase {
                 .waitForExistence(timeout: 5)
         )
 
-        app.staticTexts["隐私政策"].tap()
+        app.staticTexts["用户协议"].tap()
         XCTAssertTrue(
-            app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "纯本地离线创作工具")).firstMatch
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "个人照片创作与本地保存使用")).firstMatch
                 .waitForExistence(timeout: 5)
         )
     }

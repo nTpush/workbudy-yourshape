@@ -8,7 +8,10 @@ struct ShapeCard: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            if !isSelected { HapticFeedback.selection() }
+            action()
+        } label: {
             VStack(spacing: AppSpacing.small) {
                 ZStack {
                     RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)

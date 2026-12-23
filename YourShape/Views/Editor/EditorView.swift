@@ -21,6 +21,16 @@ struct EditorView: View {
         appState.project(for: projectID) ?? appState.currentDraft
     }
 
+    private var assignmentMode: Binding<PhotoAssignmentMode> {
+        Binding(
+            get: { project.configuration.photoAssignmentMode },
+            set: { mode in
+                HapticFeedback.selection()
+                appState.updatePhotoAssignmentMode(mode)
+            }
+        )
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.section) {
@@ -53,6 +63,22 @@ struct EditorView: View {
                         activeSheet = .scale
                     }
                 }
+
+                VStack(alignment: .leading, spacing: AppSpacing.small) {
+                    Text(copy[.photoAssignment])
+                        .font(AppTypography.cardTitle())
+                        .foregroundStyle(AppColors.primaryText)
+                    Picker(copy[.photoAssignment], selection: assignmentMode) {
+                        Text(copy[.assignmentSequential]).tag(PhotoAssignmentMode.sequential)
+                        Text(copy[.assignmentShuffled]).tag(PhotoAssignmentMode.shuffled)
+                        Text(copy[.assignmentBalanced]).tag(PhotoAssignmentMode.balanced)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .tint(AppColors.accent)
+                }
+                .padding(AppSpacing.cardInner)
+                .appCardStyle()
 
                 if fromGallery {
                     SecondaryButton(title: copy[.backToCreate], systemImage: "plus.circle") {

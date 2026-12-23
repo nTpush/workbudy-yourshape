@@ -125,6 +125,7 @@ struct PreviewView: View {
 
         LocalPhotoSaver.saveToPhotos(image) { success in
             DispatchQueue.main.async {
+                if success { HapticFeedback.success() } else { HapticFeedback.error() }
                 titleBinding.wrappedValue = success ? successTitle : failureTitle
                 messageBinding.wrappedValue = success ? successMessage : failureMessage
                 showsBinding.wrappedValue = true

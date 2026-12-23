@@ -30,15 +30,26 @@ final class AppState: ObservableObject {
     /// 创作流程临时状态。
     @Published var creationFlow: CreationFlowState
 
-    /// 当前界面语言（全 App 共享，首页可切换）。
-    @Published var language: AppLanguage = .zh
+    /// 当前界面语言（全 App 共享，首页可切换，重启后保留）。
+    @Published var language: AppLanguage = AppPreferences.savedLanguage
+
+    /// 是否处于「已删除作品，可撤销」的 5 秒窗口内。
+    @Published private(set) var canUndoDelete = false
 
     private let store: ProjectStoring
+    private var pendingDeletion: PendingDeletion?
+
+    private struct PendingDeletion {
+        let project: Project
+        let index: Int
+        let timer: Timer
+    }
 
     var copy: AppCopy { AppCopy(language: language) }
 
     func setLanguage(_ language: AppLanguage) {
         self.language = language
+        AppPreferences.savedLanguage = language
     }
 
     init(store: ProjectStoring = ProjectStore.shared) {
@@ -159,6 +170,11 @@ final class AppState: ObservableObject {
         currentDraft.updatedAt = Date()
     }
 
+    func updatePhotoAssignmentMode(_ mode: PhotoAssignmentMode) {
+        editorConfiguration.photoAssignmentMode = mode
+        currentDraft.updatedAt = Date()
+    }
+
     func addPlaceholderPhotos(count: Int = 3) {
         let start = currentDraft.photos.count
         let newPhotos = (0..<count).map { PhotoItem.placeholder(order: start + $0) }
@@ -189,11 +205,13 @@ final class AppState: ObservableObject {
     /// 将当前工作副本保存到本机沙盒（新建作品写入新记录，继续编辑则更新原记录）。
     @discardableResult
     func saveCurrentWork() -> Project {
+        commitPendingDeletion()
         var work = currentDraft
         work.updatedAt = Date()
         let preview = WorkPreviewRenderer.render(project: work)
         let saved = store.saveProject(work, previewImage: preview)
         projects = store.fetchProjects()
+        HapticFeedback.success()
         currentDraft = saved
         creationFlow = CreationFlowState(
             hasStartedNewDraft: false,
@@ -205,17 +223,54 @@ final class AppState: ObservableObject {
         return saved
     }
 
+    /// 请求删除本地作品：先从列表移除并开启 5 秒撤销窗口，超时才真正清理沙盒文件。
+    func requestDeleteProject(id: UUID) {
+        commitPendingDeletion()
+        guard let index = projects.firstIndex(where: { $0.id == id }) else { return }
+        let project = projects.remove(at: index)
+        canUndoDelete = true
+        HapticFeedback.success()
+        let timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
+            self?.commitPendingDeletion()
+        }
+        pendingDeletion = PendingDeletion(project: project, index: index, timer: timer)
+    }
+
+    /// 撤销最近一次删除，恢复作品到原位置。
+    func undoDeleteProject() {
+        guard let pending = pendingDeletion else { return }
+        pending.timer.invalidate()
+        pendingDeletion = nil
+        canUndoDelete = false
+        let index = min(pending.index, projects.count)
+        projects.insert(pending.project, at: index)
+        HapticFeedback.success()
+    }
+
     /// 删除本地作品及其沙盒预览图，不影响当前草稿。
     func deleteSavedProject(id: UUID) {
+        commitPendingDeletion()
         store.deleteProject(id: id)
         projects = store.fetchProjects()
+        HapticFeedback.success()
     }
 
     /// 清空本机保存的全部作品及关联文件，不影响当前草稿。
     func clearAllSavedProjects() {
+        commitPendingDeletion()
         for project in projects {
             store.deleteProject(id: project.id)
         }
+        projects = store.fetchProjects()
+        HapticFeedback.success()
+    }
+
+    private func commitPendingDeletion() {
+        guard let pending = pendingDeletion else { return }
+        pending.timer.invalidate()
+        pendingDeletion = nil
+        canUndoDelete = false
+        store.deleteProject(id: pending.project.id)
         projects = store.fetchProjects()
     }
 
