@@ -1,0 +1,26 @@
+# WorkBuddy 项目数据（仅本地保留，不提交）
+.workbuddy/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Xcode 用户状态与临时文件
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.swp
+*~
+
+# 构建产物
+DerivedData/
+build/
+.build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.swiftpm/
