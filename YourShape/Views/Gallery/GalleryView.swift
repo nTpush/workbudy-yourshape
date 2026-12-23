@@ -95,7 +95,7 @@ struct GalleryView: View {
             } label: {
                 ZStack(alignment: .bottomLeading) {
                     WorkPreviewImage(project: project, contentMode: .fill)
-                        .aspectRatio(4 / 5, contentMode: .fill)
+                        .aspectRatio(1 / MosaicRenderer.a4AspectRatio, contentMode: .fill)
                         .frame(maxWidth: .infinity)
                         .clipped()
                         .background(AppColors.Placeholder.warmSand,
@@ -261,19 +261,17 @@ private struct WorkPreviewSheet: View {
                 .accessibilityLabel(copy[.close])
             }
 
-            ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous)
-                    .fill(project.configuration.backgroundColor)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous)
-                            .stroke(AppColors.divider, lineWidth: 1)
-                    }
-
-                WorkPreviewImage(project: project, contentMode: .fit)
-                    .padding(AppSpacing.cardInner)
+            A4PreviewFrame(maxHeight: 620) {
+                ZStack {
+                    MosaicBackgroundView(configuration: project.configuration)
+                    WorkPreviewImage(project: project, contentMode: .fit)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous)
+                        .stroke(AppColors.divider, lineWidth: 1)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous))
             }
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous))
-            .frame(maxHeight: .infinity)
 
             PrimaryButton(title: copy[.exportImage], systemImage: "square.and.arrow.down") {
                 exportImage()

@@ -43,6 +43,8 @@ final class AppRouter: ObservableObject {
                 case .create: self.createPath = newValue
                 case .gallery: self.galleryPath = newValue
                 }
+                // 系统侧滑返回直接修改 Binding，同步裁剪路由日志，避免与导航栈错位。
+                self.syncRouteLog(for: tab, pathCount: newValue.count)
             }
         )
     }
@@ -93,20 +95,13 @@ final class AppRouter: ObservableObject {
 
     /// 返回上一跳（由当前 Tab 的导航栈处理）。
     func goBack() {
+        guard count(for: selectedTab) > 0 else { return }
         switch selectedTab {
-        case .home:
-            guard !homePath.isEmpty else { return }
-            homePath.removeLast()
-            routeLog[.home]?.removeLast()
-        case .create:
-            guard !createPath.isEmpty else { return }
-            createPath.removeLast()
-            routeLog[.create]?.removeLast()
-        case .gallery:
-            guard !galleryPath.isEmpty else { return }
-            galleryPath.removeLast()
-            routeLog[.gallery]?.removeLast()
+        case .home: homePath.removeLast()
+        case .create: createPath.removeLast()
+        case .gallery: galleryPath.removeLast()
         }
+        syncRouteLog(for: selectedTab, pathCount: count(for: selectedTab))
     }
 
     /// 编辑页 → 创作设置：回到创作 Tab 的根页面，草稿数据由 AppState 保留。
@@ -144,5 +139,11 @@ final class AppRouter: ObservableObject {
         case .gallery: galleryPath = NavigationPath()
         }
         routeLog[tab] = []
+    }
+
+    /// 以实际导航栈深度为准裁剪路由日志，兼容系统侧滑返回。
+    private func syncRouteLog(for tab: AppTab, pathCount: Int) {
+        guard let log = routeLog[tab], log.count > pathCount else { return }
+        routeLog[tab] = Array(log.prefix(max(0, pathCount)))
     }
 }

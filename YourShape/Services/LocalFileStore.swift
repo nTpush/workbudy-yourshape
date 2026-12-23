@@ -79,15 +79,22 @@ final class LocalFileStore {
         try? fileManager.removeItem(at: url)
     }
 
-    // MARK: - 照片文件（预留给真实相册导入，淘汰作品时一并清理）
+    // MARK: - 照片文件（真实相册导入的原图与缩略图，淘汰作品时一并清理）
+
+    @discardableResult
+    func saveMediaData(_ data: Data, for identifier: String) -> String {
+        let name = fileName(for: identifier)
+        let url = mediaDirectory.appendingPathComponent(name)
+        createDirectoriesIfNeeded()
+        try? data.write(to: url, options: .atomic)
+        return name
+    }
 
     @discardableResult
     func saveMediaImage(_ image: UIImage, for identifier: String) -> String {
         let name = fileName(for: identifier)
-        let url = mediaDirectory.appendingPathComponent(name)
-        createDirectoriesIfNeeded()
-        if let data = image.pngData() {
-            try? data.write(to: url, options: .atomic)
+        if let data = image.jpegData(compressionQuality: 0.92) {
+            return saveMediaData(data, for: name)
         }
         return name
     }

@@ -32,23 +32,17 @@ struct PreviewView: View {
                         .foregroundStyle(AppColors.secondaryText)
                 }
 
-                ZStack {
-                    RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous)
-                        .fill(project.configuration.backgroundColor)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous)
-                                .stroke(AppColors.divider, lineWidth: 1)
-                        }
-                        .frame(height: 340)
-
-                    Image(localAsset: project.shape.previewAssetName ?? "preview_placeholder")
-                        .resizable()
-                        .scaledToFit()
-                        .padding(AppSpacing.large)
-                        .scaleEffect(project.configuration.overallScale)
-                        .frame(height: 340)
+                A4PreviewFrame(maxHeight: 460) {
+                    ZStack {
+                        MosaicBackgroundView(configuration: project.configuration)
+                        MosaicPreview(project: project, pixelWidth: 900)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous)
+                            .stroke(AppColors.divider, lineWidth: 1)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous))
                 }
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.imageCard, style: .continuous))
 
                 VStack(spacing: AppSpacing.cardInner) {
                     SecondaryButton(title: copy[.backgroundSettings], systemImage: "paintpalette") {
@@ -94,7 +88,7 @@ struct PreviewView: View {
         }
         .sheet(isPresented: $showsBackgroundSheet) {
             backgroundSheet
-                .presentationDetents([.height(260)])
+                .presentationDetents([.height(380)])
         }
         .alert(copy[.workSavedTitle], isPresented: $showsSavedAlert) {
             Button(copy[.viewWorks], action: {
@@ -114,7 +108,9 @@ struct PreviewView: View {
     }
 
     private func exportImage() {
-        let image = WorkImageResolver.uiImage(for: project) ?? WorkPreviewRenderer.render(project: project)
+        let image = MosaicRenderer.render(project: project)
+            ?? WorkImageResolver.uiImage(for: project)
+            ?? WorkPreviewRenderer.render(project: project)
         let titleBinding = $exportAlertTitle
         let messageBinding = $exportAlertMessage
         let showsBinding = $showsExportAlert
@@ -134,10 +130,32 @@ struct PreviewView: View {
     }
 
     private var backgroundName: String {
+        if project.configuration.isTransparentBackground {
+            return copy.backgroundName("无背景")
+        }
+        if let imageName = project.configuration.backgroundImageName {
+            let raw = EditorConfiguration.imageBackgrounds.first {
+                $0.imageName == imageName
+            }?.chineseName ?? "自定义"
+            return copy.backgroundName(raw)
+        }
         let raw = AppColors.previewBackgrounds.first {
             $0.color.hexString == project.configuration.backgroundColorHex
         }?.name ?? "自定义"
         return copy.backgroundName(raw)
+    }
+
+    private struct BackgroundOption: Identifiable {
+        let imageName: String
+        let chineseName: String
+        var id: String { imageName }
+    }
+
+    /// 只展示包内确实存在的图片背景，方便后期直接往 Images 目录增补图片。
+    private var availableBackgrounds: [BackgroundOption] {
+        EditorConfiguration.imageBackgrounds
+            .map { BackgroundOption(imageName: $0.imageName, chineseName: $0.chineseName) }
+            .filter { LocalImages.uiImage(named: $0.imageName) != nil }
     }
 
     private var backgroundSheet: some View {
@@ -148,33 +166,56 @@ struct PreviewView: View {
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3),
                       spacing: AppSpacing.normal) {
-                ForEach(AppColors.previewBackgrounds, id: \.name) { item in
+                ForEach(availableBackgrounds, id: \.imageName) { item in
+                    let identifier = EditorConfiguration.backgroundIdentifier(forImageName: item.imageName)
+                    let isSelected = project.configuration.backgroundColorHex == identifier
                     Button {
-                        appState.updateBackgroundColorHex(item.color.hexString)
+                        appState.updateBackgroundColorHex(identifier)
                     } label: {
                         VStack(spacing: AppSpacing.small) {
-                            RoundedRectangle(cornerRadius: AppRadius.tag, style: .continuous)
-                                .fill(item.color)
-                                .frame(height: 50)
+                            Image(localAsset: item.imageName)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(height: 64)
+                                .clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: AppRadius.tag, style: .continuous))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: AppRadius.tag, style: .continuous)
-                                        .stroke(
-                                            project.configuration.backgroundColorHex == item.color.hexString
-                                                ? AppColors.accent : AppColors.divider,
-                                            lineWidth: project.configuration.backgroundColorHex == item.color.hexString ? 2 : 1
-                                        )
+                                        .stroke(isSelected ? AppColors.accent : AppColors.divider,
+                                                lineWidth: isSelected ? 2 : 1)
                                 }
-                            Text(copy.backgroundName(item.name))
+                            Text(copy.backgroundName(item.chineseName))
                                 .font(AppTypography.caption())
                                 .foregroundStyle(AppColors.primaryText)
                         }
                     }
                     .buttonStyle(.plain)
                 }
+
+                let isTransparent = project.configuration.isTransparentBackground
+                Button {
+                    appState.updateBackgroundColorHex(EditorConfiguration.transparentBackgroundHex)
+                } label: {
+                    VStack(spacing: AppSpacing.small) {
+                        TransparentCheckerboard()
+                            .frame(height: 64)
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.tag, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: AppRadius.tag, style: .continuous)
+                                    .stroke(isTransparent ? AppColors.accent : AppColors.divider,
+                                            lineWidth: isTransparent ? 2 : 1)
+                            }
+                        Text(copy.backgroundName("无背景"))
+                            .font(AppTypography.caption())
+                            .foregroundStyle(AppColors.primaryText)
+                    }
+                }
+                .buttonStyle(.plain)
             }
             Spacer()
             SecondaryButton(title: copy[.done]) { showsBackgroundSheet = false }
         }
+        .padding(.top, AppSpacing.section + 6)
         .appPagePadding(bottom: AppSpacing.section)
         .background(AppColors.background)
     }

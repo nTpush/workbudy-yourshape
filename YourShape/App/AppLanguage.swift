@@ -29,6 +29,7 @@ struct AppCopy {
         case brandName, tagline
         case welcomeTitle, welcomeAuthor, welcomeSkip
         case startCreating, myWorks, settingsAbout, back, done, close
+        case rendering
         case versionLine, infoSupport, backToHome
         case languageSwitchHint
 
@@ -47,7 +48,7 @@ struct AppCopy {
 
         // 创作设置
         case createTitle, currentShape
-        case choosePhotos, selectedPhotos, photoCount
+        case choosePhotos, selectedPhotos, photoCount, photoCountRule, photoCountWarning
         case noPhotoSelected, noPhotoMessage, removePhotoAccessibility
         case chooseShape, chooseShapeSubtitle
         case groupBasic, groupAlphabet, groupDigits
@@ -56,15 +57,19 @@ struct AppCopy {
         // 拼图编辑
         case editorTitle, backToCreate, backToWorks, unnamedProject
         case editorSummary
-        case replacePhotos, reorderPhotos, adjustSpacing, overallSize, adjustSizeTitle
+        case replacePhotos, replaceSingle, acceptRepetition, repetitionNotice, tapToReplace
+        case adjustSpacing, overallSize, adjustSizeTitle
         case photoAssignment, assignmentSequential, assignmentShuffled, assignmentBalanced
+        case mosaicScheme, schemeDefault, schemeCluster, schemeClip, imageCount, imageCountAuto, resetAuto
+        case undo, redo
 
         // 作品预览
         case previewTitle, previewSummary
         case backgroundSettings, saveWork, workSavedTitle, workSavedMessage, viewWorks
         case exportNote, exportImage, exportSuccessTitle, exportSuccessMessage
         case exportFailureTitle, exportFailureMessage, backToEditor
-        case backgroundCustom
+        case backgroundCustom, backgroundTransparent, backgroundFixed
+        case backgroundOne, backgroundTwo, backgroundThree, backgroundFour, backgroundFive
         case backgroundWarmWhite, backgroundPureWhite, backgroundSand
         case backgroundClay, backgroundMistGreen, backgroundInk
 
@@ -109,6 +114,13 @@ struct AppCopy {
         case "陶土": return self[.backgroundClay]
         case "雾绿": return self[.backgroundMistGreen]
         case "深墨": return self[.backgroundInk]
+        case "固定背景": return self[.backgroundFixed]
+        case "背景一": return self[.backgroundOne]
+        case "背景二": return self[.backgroundTwo]
+        case "背景三": return self[.backgroundThree]
+        case "背景四": return self[.backgroundFour]
+        case "背景五": return self[.backgroundFive]
+        case "无背景": return self[.backgroundTransparent]
         default: return self[.backgroundCustom]
         }
     }
@@ -116,6 +128,7 @@ struct AppCopy {
     private var zh: [Key: String] {
         [
             .brandName: "聚形",
+            .rendering: "正在拼合照片…",
             .tagline: "瞬间的集合，成为可被看见的形状。",
             .welcomeTitle: "聚形。",
             .welcomeAuthor: "春见",
@@ -162,6 +175,8 @@ struct AppCopy {
             .choosePhotos: "选择照片",
             .selectedPhotos: "已选照片",
             .photoCount: "%d 张",
+            .photoCountRule: "请选择 %d–%d 张照片",
+            .photoCountWarning: "至少需要 %d 张照片才能生成拼图。",
             .noPhotoSelected: "尚未选择照片",
             .noPhotoMessage: "点击上方入口添加照片。",
             .removePhotoAccessibility: "移除第 %d 张照片",
@@ -179,7 +194,10 @@ struct AppCopy {
             .unnamedProject: "未命名作品",
             .editorSummary: "形状：%@ · 照片 %d 张 · 密度 %d%%",
             .replacePhotos: "更换照片",
-            .reorderPhotos: "照片排序",
+            .replaceSingle: "替换单张",
+            .acceptRepetition: "接受重复",
+            .repetitionNotice: "该图形需要 %d 张图片，已选 %d 张照片，其中 %d 张将重复使用。",
+            .tapToReplace: "点「替换单张」或双击带红点的图片，可单独替换",
             .adjustSpacing: "调整间距",
             .overallSize: "整体大小",
             .adjustSizeTitle: "调整整体大小",
@@ -187,6 +205,15 @@ struct AppCopy {
             .assignmentSequential: "顺序",
             .assignmentShuffled: "随机",
             .assignmentBalanced: "均衡",
+            .mosaicScheme: "拼图方案",
+            .schemeDefault: "默认",
+            .schemeCluster: "聚合",
+            .schemeClip: "裁剪",
+            .imageCount: "图片张数",
+            .imageCountAuto: "自动 · %d",
+            .resetAuto: "恢复自动",
+            .undo: "撤销",
+            .redo: "重做",
 
             .previewTitle: "作品预览",
             .previewSummary: "形状：%@ · 背景：%@",
@@ -203,6 +230,13 @@ struct AppCopy {
             .exportFailureMessage: "未能写入相册，请检查相册访问权限或稍后重试。",
             .backToEditor: "返回编辑",
             .backgroundCustom: "自定义",
+            .backgroundTransparent: "无背景",
+            .backgroundFixed: "固定背景",
+            .backgroundOne: "背景一",
+            .backgroundTwo: "背景二",
+            .backgroundThree: "背景三",
+            .backgroundFour: "背景四",
+            .backgroundFive: "背景五",
             .backgroundWarmWhite: "暖白",
             .backgroundPureWhite: "纯白",
             .backgroundSand: "浅沙",
@@ -243,6 +277,7 @@ struct AppCopy {
     private var en: [Key: String] {
         [
             .brandName: "YourShape",
+            .rendering: "Assembling your mosaic…",
             .tagline: "A collection of moments, shaped to be seen.",
             .welcomeTitle: "YourShape.",
             .welcomeAuthor: "春见",
@@ -289,6 +324,8 @@ struct AppCopy {
             .choosePhotos: "Choose Photos",
             .selectedPhotos: "Selected Photos",
             .photoCount: "%d photos",
+            .photoCountRule: "Select %d–%d photos",
+            .photoCountWarning: "Select at least %d photos to generate a mosaic.",
             .noPhotoSelected: "No photos selected",
             .noPhotoMessage: "Tap above to add photos.",
             .removePhotoAccessibility: "Remove photo %d",
@@ -306,7 +343,10 @@ struct AppCopy {
             .unnamedProject: "Untitled Work",
             .editorSummary: "Shape: %@ · %d photos · Density %d%%",
             .replacePhotos: "Replace Photos",
-            .reorderPhotos: "Reorder Photos",
+            .replaceSingle: "Replace One",
+            .acceptRepetition: "Keep Repeats",
+            .repetitionNotice: "This shape needs %d images from %d photos, so %d images will be repeated.",
+            .tapToReplace: "Tap Replace One or double-tap an image with a red dot to replace it",
             .adjustSpacing: "Adjust Spacing",
             .overallSize: "Overall Size",
             .adjustSizeTitle: "Adjust Overall Size",
@@ -314,6 +354,15 @@ struct AppCopy {
             .assignmentSequential: "Orderly",
             .assignmentShuffled: "Random",
             .assignmentBalanced: "Balanced",
+            .mosaicScheme: "Mosaic Style",
+            .schemeDefault: "Classic",
+            .schemeCluster: "Cluster",
+            .schemeClip: "Clip",
+            .imageCount: "Image Count",
+            .imageCountAuto: "Auto · %d",
+            .resetAuto: "Auto",
+            .undo: "Undo",
+            .redo: "Redo",
 
             .previewTitle: "Preview",
             .previewSummary: "Shape: %@ · Background: %@",
@@ -330,6 +379,13 @@ struct AppCopy {
             .exportFailureMessage: "Could not write to Photos. Check photo library permission and try again.",
             .backToEditor: "Back to Edit",
             .backgroundCustom: "Custom",
+            .backgroundTransparent: "Transparent",
+            .backgroundFixed: "Fixed Background",
+            .backgroundOne: "Background 1",
+            .backgroundTwo: "Background 2",
+            .backgroundThree: "Background 3",
+            .backgroundFour: "Background 4",
+            .backgroundFive: "Background 5",
             .backgroundWarmWhite: "Warm White",
             .backgroundPureWhite: "Pure White",
             .backgroundSand: "Light Sand",

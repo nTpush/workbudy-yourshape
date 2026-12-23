@@ -116,16 +116,11 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(state.editorConfiguration, .default)
     }
 
-    func testPhotoReorderAndRemoveMaintainOrderIndex() {
+    func testPhotoRemoveMaintainsOrderIndex() {
         let state = makeState()
         state.startNewDraft()
         state.addPlaceholderPhotos(count: 3)
         let firstID = state.selectedPhotos[0].id
-
-        state.reorderPhotos()
-        XCTAssertEqual(state.selectedPhotos[1].id, firstID)
-        XCTAssertNotEqual(state.selectedPhotos.first?.id, firstID)
-        XCTAssertEqual(state.selectedPhotos.map(\.order), [0, 1, 2])
 
         state.removePhoto(id: firstID)
         XCTAssertEqual(state.selectedPhotos.count, 2)

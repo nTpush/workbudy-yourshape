@@ -40,7 +40,7 @@ struct ShapeCard: View {
     }
 }
 
-/// 第一阶段仅用矢量轮廓示意形状；第二阶段由 ShapeLayoutEngine 提供真实路径。
+/// 矢量轮廓与 ShapeLayoutEngine 使用同一套形状路径定义。
 struct ShapeGlyphView: View {
     let shape: ShapeType
 

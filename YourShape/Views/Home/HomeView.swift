@@ -149,7 +149,7 @@ struct HomeView: View {
                 Image(localAsset: assetName)
                     .resizable()
                     .scaledToFill()
-                    .aspectRatio(4 / 5, contentMode: .fill)
+                    .aspectRatio(1 / MosaicRenderer.a4AspectRatio, contentMode: .fill)
                     .frame(maxWidth: .infinity)
                     .clipped()
                     .background(AppColors.Placeholder.warmSand,

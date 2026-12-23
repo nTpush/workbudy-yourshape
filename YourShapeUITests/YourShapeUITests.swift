@@ -27,7 +27,7 @@ final class YourShapeUITests: XCTestCase {
 
         // 选择照片入口真正改变状态
         app.buttons["选择照片"].tap()
-        waitForText("3 张", in: app)
+        waitForText("6 张", in: app)
 
         // 形状选择真正改变状态
         app.buttons["星形"].tap()
@@ -36,7 +36,7 @@ final class YourShapeUITests: XCTestCase {
         // 创作设置 → 拼图编辑 → 作品预览
         app.buttons["生成拼图"].tap()
         waitForNavBar("拼图编辑", in: app)
-        waitForText("形状：星形 · 照片 3 张 · 密度 60%", in: app)
+        waitForText("形状：星形 · 照片 6 张 · 密度 60%", in: app)
 
         app.buttons["完成"].tap()
         waitForNavBar("作品预览", in: app)
@@ -49,7 +49,7 @@ final class YourShapeUITests: XCTestCase {
         app.buttons["返回创作设置"].firstMatch.tap()
         waitForNavBar("创作设置", in: app)
         waitForText("当前形状：星形", in: app)
-        waitForText("3 张", in: app)
+        waitForText("6 张", in: app)
     }
 
     func testCaseTemplateAndLocalSaveFlow() throws {
@@ -60,7 +60,7 @@ final class YourShapeUITests: XCTestCase {
         app.buttons["爱心拼图，使用爱心模板创作"].tap()
         waitForText("当前形状：爱心", in: app)
         app.buttons["选择照片"].tap()
-        waitForText("3 张", in: app)
+        waitForText("6 张", in: app)
 
         app.buttons["生成拼图"].tap()
         waitForNavBar("拼图编辑", in: app)
@@ -76,7 +76,7 @@ final class YourShapeUITests: XCTestCase {
         // 从本地作品继续编辑（正确传递作品 ID）
         app.buttons["继续编辑"].firstMatch.tap()
         waitForNavBar("拼图编辑", in: app)
-        waitForText("形状：爱心 · 照片 3 张 · 密度 60%", in: app)
+        waitForText("形状：爱心 · 照片 6 张 · 密度 60%", in: app)
     }
 
     func testSettingsEntryAndDetailSheet() throws {

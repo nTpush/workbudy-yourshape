@@ -14,7 +14,7 @@ enum ShapeCategory: String, Codable, CaseIterable, Hashable {
     case decorative
 }
 
-/// 描述拼图形状。预留 customPathIdentifier，供第二阶段接入自定义形状路径。
+/// 描述拼图形状，供槽位引擎与界面共用。
 struct ShapeType: Identifiable, Hashable, Codable {
     let id: String
     let name: String
@@ -22,7 +22,7 @@ struct ShapeType: Identifiable, Hashable, Codable {
     let category: ShapeCategory
     let templateIdentifier: String
     var customPathIdentifier: String?
-    /// 对应的内置案例/占位图资源名（仅作第一阶段展示占位）。
+    /// 对应的内置案例图资源名，用于首页案例与无照片时的回退展示。
     let previewAssetName: String?
 
     // MARK: - 基础形状

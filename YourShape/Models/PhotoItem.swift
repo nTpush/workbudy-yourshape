@@ -1,10 +1,10 @@
 import Foundation
 import CoreGraphics
 
-/// 描述一张参与拼图的照片。第一阶段仅承载数据结构与顺序，真实图片导入留待第二阶段。
+/// 描述一张参与拼图的照片，绑定沙盒中的原图与缩略图文件。
 struct PhotoItem: Identifiable, Hashable, Codable {
     let id: UUID
-    /// 原始照片在 App 沙盒中的文件标识（第二阶段写入）。
+    /// 原始照片在 App 沙盒中的文件标识。
     var localFileIdentifier: String?
     /// 缩略图文件标识；为空时界面显示占位色块。
     var thumbnailIdentifier: String?
@@ -27,7 +27,7 @@ struct PhotoItem: Identifiable, Hashable, Codable {
         self.pixelSize = pixelSize
     }
 
-    /// 第一阶段用于验证状态传递的占位照片，不含真实图片文件。
+    /// 无真实图片文件的占位照片，仅供单元测试验证状态传递。
     static func placeholder(order: Int) -> PhotoItem {
         PhotoItem(order: order)
     }

@@ -8,6 +8,12 @@ protocol ProjectStoring {
     func saveProject(_ project: Project, previewImage: UIImage?) -> Project
     func deleteProject(id: UUID)
     func previewImage(for identifier: String?) -> UIImage?
+    /// 登记当前草稿正在引用的媒体文件，删除历史作品时一并避让。
+    func setActiveDraftIdentifiers(_ identifiers: Set<String>)
+}
+
+extension ProjectStoring {
+    func setActiveDraftIdentifiers(_ identifiers: Set<String>) {}
 }
 
 /// 基于沙盒 JSON + PNG 文件的真实本地存储实现。
@@ -17,6 +23,7 @@ final class ProjectStore: ProjectStoring {
     static let maxSavedProjects = 5
 
     private let fileStore: LocalFileStore
+    private var activeDraftIdentifiers: Set<String> = []
 
     init(fileStore: LocalFileStore = .shared) {
         self.fileStore = fileStore
@@ -24,6 +31,10 @@ final class ProjectStore: ProjectStoring {
 
     func fetchProjects() -> [Project] {
         fileStore.loadProjects()
+    }
+
+    func setActiveDraftIdentifiers(_ identifiers: Set<String>) {
+        activeDraftIdentifiers = identifiers
     }
 
     @discardableResult
@@ -35,7 +46,7 @@ final class ProjectStore: ProjectStoring {
         saved.updatedAt = max(Date(), latest.addingTimeInterval(0.001))
 
         if let index = all.firstIndex(where: { $0.id == saved.id }) {
-            // 更新历史作品：保留原始创建时间，并清理被替换的旧预览图。
+            // 更新历史作品：保留原始创建时间，并清理被替换的旧预览图与不再被引用的照片。
             let previous = all[index]
             saved.createdAt = previous.createdAt
             if let previewImage {
@@ -44,6 +55,11 @@ final class ProjectStore: ProjectStoring {
                 if previous.previewFileIdentifier != filename {
                     fileStore.deletePreviewImage(for: previous.previewFileIdentifier)
                 }
+            }
+            let retained = retainedIdentifiers(in: all, excluding: saved.id)
+                .union(saved.mediaFileIdentifiers)
+            for identifier in previous.mediaFileIdentifiers.subtracting(retained) {
+                fileStore.deleteMediaFile(for: identifier)
             }
             all[index] = saved
         } else {
@@ -61,8 +77,9 @@ final class ProjectStore: ProjectStoring {
     func deleteProject(id: UUID) {
         var all = fileStore.loadProjects()
         guard let index = all.firstIndex(where: { $0.id == id }) else { return }
+        let retained = retainedIdentifiers(in: all, excluding: id)
         let removed = all.remove(at: index)
-        cleanupFiles(for: removed)
+        cleanupFiles(for: removed, retaining: retained)
         fileStore.saveProjects(all)
     }
 
@@ -72,22 +89,36 @@ final class ProjectStore: ProjectStoring {
 
     // MARK: - Private
 
-    /// 只保留最近 5 件作品，超出部分连同预览图与照片文件一起删除。
+    /// 只保留最近 5 件作品，超出部分连同预览图与不再被引用的照片文件一起删除。
     private func enforceLimit(on projects: inout [Project]) {
         projects.sort { $0.updatedAt > $1.updatedAt }
         guard projects.count > Self.maxSavedProjects else { return }
+        let kept = Array(projects.prefix(Self.maxSavedProjects))
         let overflow = Array(projects.dropFirst(Self.maxSavedProjects))
-        for removed in overflow {
-            cleanupFiles(for: removed)
+        var retained = activeDraftIdentifiers
+        for project in kept {
+            retained.formUnion(project.mediaFileIdentifiers)
         }
-        projects = Array(projects.prefix(Self.maxSavedProjects))
+        for removed in overflow {
+            cleanupFiles(for: removed, retaining: retained)
+        }
+        projects = kept
     }
 
-    private func cleanupFiles(for project: Project) {
+    /// 汇总除指定作品外，仍被其他已保存作品或当前草稿引用的媒体文件。
+    private func retainedIdentifiers(in projects: [Project], excluding id: UUID) -> Set<String> {
+        var retained = activeDraftIdentifiers
+        for project in projects where project.id != id {
+            retained.formUnion(project.mediaFileIdentifiers)
+        }
+        return retained
+    }
+
+    private func cleanupFiles(for project: Project, retaining retained: Set<String>) {
         fileStore.deletePreviewImage(for: project.previewFileIdentifier)
-        for photo in project.photos {
-            fileStore.deleteMediaFile(for: photo.localFileIdentifier)
-            fileStore.deleteMediaFile(for: photo.thumbnailIdentifier)
+        let removable = project.mediaFileIdentifiers.subtracting(retained)
+        for identifier in removable {
+            fileStore.deleteMediaFile(for: identifier)
         }
     }
 }

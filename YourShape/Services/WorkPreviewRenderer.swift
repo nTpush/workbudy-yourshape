@@ -1,17 +1,21 @@
 import Foundation
 import UIKit
 
-/// 生成作品本地预览图（4:5 PNG）。
-/// 当前阶段尚无真实拼图渲染引擎，用「背景色 + 照片槽位 + 形状轮廓」合成可持久化的预览图；
-/// 第二阶段接入 MosaicRenderer 后可替换为真实拼图合成结果。
+/// 生成作品本地预览图（A4 比例 PNG）。
+/// 优先使用真实拼图合成结果；无照片时回退到背景与形状轮廓示意，保证旧作品与空草稿也有图可展示。
 enum WorkPreviewRenderer {
     static func render(project: Project) -> UIImage {
-        let size = CGSize(width: 600, height: 750)
-        let renderer = UIGraphicsImageRenderer(size: size)
+        if let mosaic = MosaicRenderer.render(project: project) {
+            return mosaic
+        }
+        let width: CGFloat = 600
+        let size = CGSize(width: width, height: round(width * MosaicRenderer.a4AspectRatio))
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = !project.configuration.isTransparentBackground
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
         return renderer.image { context in
             let rect = CGRect(origin: .zero, size: size)
-            context.cgContext.setFillColor(uiColor(hex: project.configuration.backgroundColorHex).cgColor)
-            context.cgContext.fill(rect)
+            MosaicRenderer.drawBackground(project.configuration, in: rect, context: context)
 
             drawPhotoGrid(in: context, project: project, canvas: rect)
             drawShape(in: context, project: project, canvas: rect)

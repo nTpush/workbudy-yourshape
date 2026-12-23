@@ -22,6 +22,8 @@ struct CreateView: View {
     }
 
     @State private var shapeGroup: ShapeGroup = .basic
+    @State private var showsPhotoPicker = false
+    @State private var showsPhotoCountAlert = false
 
     private var copy: AppCopy { appState.copy }
 
@@ -42,11 +44,21 @@ struct CreateView: View {
 
                     // 照片选择入口
                     VStack(alignment: .leading, spacing: AppSpacing.cardInner) {
-                        SecondaryButton(title: copy[.choosePhotos], systemImage: "photo.on.rectangle") {
-                            appState.addPlaceholderPhotos()
+                        SecondaryButton(title: copy[.choosePhotos],
+                                        systemImage: "photo.on.rectangle",
+                                        isDisabled: appState.selectedPhotos.count >= AppState.maxPhotos) {
+                            // UI 测试无法操作系统相册，注入演示照片以验证页面流转。
+                            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+                                appState.addPlaceholderPhotos(count: AppState.minPhotos)
+                            } else {
+                                showsPhotoPicker = true
+                            }
                         }
+                        Text(copy.format(.photoCountRule, AppState.minPhotos, AppState.maxPhotos))
+                            .font(AppTypography.caption())
+                            .foregroundStyle(AppColors.secondaryText)
 
-                        HStack {
+                        HStack(alignment: .firstTextBaseline, spacing: AppSpacing.small) {
                             Text(copy[.selectedPhotos])
                                 .font(AppTypography.cardTitle())
                                 .foregroundStyle(AppColors.primaryText)
@@ -61,11 +73,14 @@ struct CreateView: View {
                                            message: copy[.noPhotoMessage])
                                 .appCardStyle()
                         } else {
-                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: AppSpacing.small),
-                                                     count: 4),
-                                      spacing: AppSpacing.small) {
+                            LazyVGrid(
+                                columns: Array(repeating: GridItem(.fixed(PhotoCard.preferredSide()),
+                                                                   spacing: AppSpacing.small),
+                                               count: 4),
+                                spacing: AppSpacing.small
+                            ) {
                                 ForEach(appState.selectedPhotos) { photo in
-                                    PhotoCard(photo: photo) { id in
+                                    PhotoCard(photo: photo, side: PhotoCard.preferredSide()) { id in
                                         appState.removePhoto(id: id)
                                     }
                                 }
@@ -128,6 +143,14 @@ struct CreateView: View {
         .background(AppColors.background)
         .navigationTitle(copy[.createTitle])
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showsPhotoPicker) {
+            PhotoPicker(selectionLimit: AppState.maxPhotos - appState.selectedPhotos.count) { results in
+                appState.importPhotos(from: results)
+            }
+        }
+        .alert(copy.format(.photoCountWarning, AppState.minPhotos), isPresented: $showsPhotoCountAlert) {
+            Button(copy[.close], role: .cancel) {}
+        }
         .task(id: initialShape?.id) {
             // 仅消费一次路由携带的形状参数，返回本页时不会重置用户后续选择。
             if let initialShape, let template = appState.consumePendingShapeTemplate(),
@@ -144,6 +167,11 @@ struct CreateView: View {
                 .fill(AppColors.divider)
                 .frame(height: 1)
             PrimaryButton(title: copy[.generateMosaic]) {
+                guard appState.selectedPhotos.count >= AppState.minPhotos else {
+                    showsPhotoCountAlert = true
+                    return
+                }
+                appState.resetEditorConfigurationForNewMosaic()
                 appState.setStep(.editor)
                 router.openEditor(projectID: appState.currentDraft.id)
             }
