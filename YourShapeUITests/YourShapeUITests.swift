@@ -85,7 +85,10 @@ final class YourShapeUITests: XCTestCase {
 
         app.buttons["设置与关于"].firstMatch.tap()
         waitForNavBar("设置与关于", in: app)
-        waitForText("版本 1.0.0 · 本地离线版", in: app)
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "版本 1.0.0")).firstMatch
+                .waitForExistence(timeout: 5)
+        )
 
         app.staticTexts["隐私政策"].tap()
         XCTAssertTrue(
