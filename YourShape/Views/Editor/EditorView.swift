@@ -347,8 +347,8 @@ struct EditorView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: AppSpacing.small) {
                     ForEach(project.photos) { photo in
-                        if let image = LocalFileStore.shared.mediaImage(for: photo.thumbnailIdentifier)
-                            ?? LocalFileStore.shared.mediaImage(for: photo.localFileIdentifier) {
+                        if let image = LocalFileStore.shared.mediaImage(for: photo.thumbnailIdentifier, maxPixelSize: 120)
+                            ?? LocalFileStore.shared.mediaImage(for: photo.localFileIdentifier, maxPixelSize: 120) {
                             Image(uiImage: image)
                                 .resizable()
                                 .scaledToFill()

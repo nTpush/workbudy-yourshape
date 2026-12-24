@@ -8,9 +8,6 @@ struct PreviewView: View {
     let projectID: UUID
     @State private var showsBackgroundSheet = false
     @State private var showsSavedAlert = false
-    @State private var showsExportAlert = false
-    @State private var exportAlertTitle = ""
-    @State private var exportAlertMessage = ""
 
     private var copy: AppCopy { appState.copy }
 
@@ -49,11 +46,9 @@ struct PreviewView: View {
                         showsBackgroundSheet = true
                     }
                     PrimaryButton(title: copy[.saveWork], systemImage: "square.and.arrow.down") {
-                        appState.saveCurrentWork()
-                        showsSavedAlert = true
-                    }
-                    SecondaryButton(title: copy[.exportImage], systemImage: "photo") {
-                        exportImage()
+                        appState.saveCurrentWork { _ in
+                            showsSavedAlert = true
+                        }
                     }
                     Text(copy[.exportNote])
                         .font(AppTypography.caption())
@@ -99,34 +94,7 @@ struct PreviewView: View {
         } message: {
             Text(copy[.workSavedMessage])
         }
-        .alert(exportAlertTitle, isPresented: $showsExportAlert) {
-            Button(copy[.close], role: .cancel) {}
-        } message: {
-            Text(exportAlertMessage)
-        }
         .onAppear { appState.setStep(.preview) }
-    }
-
-    private func exportImage() {
-        let image = MosaicRenderer.render(project: project)
-            ?? WorkImageResolver.uiImage(for: project)
-            ?? WorkPreviewRenderer.render(project: project)
-        let titleBinding = $exportAlertTitle
-        let messageBinding = $exportAlertMessage
-        let showsBinding = $showsExportAlert
-        let successTitle = copy[.exportSuccessTitle]
-        let successMessage = copy[.exportSuccessMessage]
-        let failureTitle = copy[.exportFailureTitle]
-        let failureMessage = copy[.exportFailureMessage]
-
-        LocalPhotoSaver.saveToPhotos(image) { success in
-            DispatchQueue.main.async {
-                if success { HapticFeedback.success() } else { HapticFeedback.error() }
-                titleBinding.wrappedValue = success ? successTitle : failureTitle
-                messageBinding.wrappedValue = success ? successMessage : failureMessage
-                showsBinding.wrappedValue = true
-            }
-        }
     }
 
     private var backgroundName: String {

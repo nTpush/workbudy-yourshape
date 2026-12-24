@@ -49,10 +49,16 @@ final class AppState: ObservableObject {
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
 
+    /// 全局处理中状态：导入照片、替换单张与保存作品时驱动全屏 loading 并阻止重复点击。
+    @Published private(set) var isProcessing = false
+    @Published private(set) var processingMessage: String?
+
     private let store: ProjectStoring
     private var pendingDeletion: PendingDeletion?
     private var undoStack: [EditorSnapshot] = []
     private var redoStack: [EditorSnapshot] = []
+    private var processingCount = 0
+    private var isImporting = false
 
     private struct PendingDeletion {
         let project: Project
@@ -71,6 +77,30 @@ final class AppState: ObservableObject {
     func setLanguage(_ language: AppLanguage) {
         self.language = language
         AppPreferences.savedLanguage = language
+    }
+
+    // MARK: - 全局 loading
+
+    func beginProcessing(_ message: String? = nil) {
+        runOnMain {
+            self.processingCount += 1
+            self.processingMessage = message ?? self.copy[.processing]
+            self.isProcessing = true
+        }
+    }
+
+    func endProcessing() {
+        runOnMain {
+            self.processingCount = max(0, self.processingCount - 1)
+            if self.processingCount == 0 {
+                self.isProcessing = false
+                self.processingMessage = nil
+            }
+        }
+    }
+
+    private func runOnMain(_ block: @escaping () -> Void) {
+        if Thread.isMainThread { block() } else { DispatchQueue.main.async(execute: block) }
     }
 
     init(store: ProjectStoring = ProjectStore.shared) {
@@ -246,6 +276,11 @@ final class AppState: ObservableObject {
     func importPhotos(from results: [PHPickerResult],
                       replaceExisting: Bool = false,
                       completion: (() -> Void)? = nil) {
+        // 正在导入时忽略重复触发，避免两次选图回调叠加造成内存翻倍。
+        guard !isImporting else {
+            completion?()
+            return
+        }
         let capacity = replaceExisting
             ? Self.maxPhotos
             : max(0, Self.maxPhotos - currentDraft.photos.count)
@@ -254,6 +289,9 @@ final class AppState: ObservableObject {
             completion?()
             return
         }
+
+        isImporting = true
+        beginProcessing(copy[.importingPhotos])
 
         let group = DispatchGroup()
         let lock = NSLock()
@@ -273,8 +311,10 @@ final class AppState: ObservableObject {
         }
 
         group.notify(queue: .main) {
+            self.isImporting = false
             let orderedImports = imported.compactMap { $0 }
             guard !orderedImports.isEmpty else {
+                self.endProcessing()
                 completion?()
                 return
             }
@@ -297,6 +337,7 @@ final class AppState: ObservableObject {
             self.reindexPhotos()
             self.currentDraft.updatedAt = Date()
             HapticFeedback.success()
+            self.endProcessing()
             completion?()
         }
     }
@@ -324,19 +365,19 @@ final class AppState: ObservableObject {
             completion?()
             return
         }
+        beginProcessing(copy[.replacingPhoto])
         PhotoImportService.import(result) { item in
-            guard let item else {
-                DispatchQueue.main.async { completion?() }
-                return
-            }
             DispatchQueue.main.async {
-                self.recordUndo()
-                self.currentDraft.configuration.slotPhotoOverrides[slotIndex] = SlotPhotoOverride(
-                    localFileIdentifier: item.localFileIdentifier,
-                    thumbnailIdentifier: item.thumbnailIdentifier
-                )
-                self.currentDraft.updatedAt = Date()
-                HapticFeedback.success()
+                if let item {
+                    self.recordUndo()
+                    self.currentDraft.configuration.slotPhotoOverrides[slotIndex] = SlotPhotoOverride(
+                        localFileIdentifier: item.localFileIdentifier,
+                        thumbnailIdentifier: item.thumbnailIdentifier
+                    )
+                    self.currentDraft.updatedAt = Date()
+                    HapticFeedback.success()
+                }
+                self.endProcessing()
                 completion?()
             }
         }
@@ -403,10 +444,30 @@ final class AppState: ObservableObject {
     /// 将当前工作副本保存到本机沙盒（新建作品写入新记录，继续编辑则更新原记录）。
     @discardableResult
     func saveCurrentWork() -> Project {
-        commitPendingDeletion()
-        var work = currentDraft
-        work.updatedAt = Date()
+        let work = currentDraft
         let preview = WorkPreviewRenderer.render(project: work)
+        return commitSave(work: work, preview: preview)
+    }
+
+    /// 带全局 loading 的保存：合成预览图放到后台执行，完成后回主线程落盘并通知。
+    func saveCurrentWork(completion: @escaping (Project) -> Void) {
+        guard !isProcessing else { return }
+        beginProcessing(copy[.savingWork])
+        let work = currentDraft
+        DispatchQueue.global(qos: .userInitiated).async {
+            let preview = WorkPreviewRenderer.render(project: work)
+            DispatchQueue.main.async {
+                let saved = self.commitSave(work: work, preview: preview)
+                completion(saved)
+                self.endProcessing()
+            }
+        }
+    }
+
+    private func commitSave(work: Project, preview: UIImage?) -> Project {
+        commitPendingDeletion()
+        var work = work
+        work.updatedAt = Date()
         let saved = store.saveProject(work, previewImage: preview)
         projects = store.fetchProjects()
         HapticFeedback.success()

@@ -13,11 +13,6 @@ enum MosaicRenderer {
     static func render(project: Project,
                        canvasSize: CGSize = MosaicRenderer.defaultCanvasSize) -> UIImage? {
         let store = LocalFileStore.shared
-        let photos = project.photos.compactMap {
-            store.mediaImage(for: $0.localFileIdentifier) ?? store.mediaImage(for: $0.thumbnailIdentifier)
-        }
-        guard !photos.isEmpty else { return nil }
-
         let bounds = CGRect(origin: .zero, size: canvasSize)
         let slots = ShapeLayoutEngine.slots(for: project.shape,
                                             density: project.configuration.density,
@@ -25,13 +20,41 @@ enum MosaicRenderer {
                                             configuration: project.configuration,
                                             in: bounds,
                                             seed: project.id.uuidString)
+        let photoCount = project.photos.count
+        guard photoCount > 0 else { return nil }
+
+        // 只加载本次真正用到的照片，并按画布尺寸降采样，避免 50 张原图全部驻留内存。
+        let assignment = assignPhotos(count: photoCount,
+                                      to: slots.count,
+                                      mode: project.configuration.photoAssignmentMode,
+                                      seed: project.id.uuidString)
+        let usedIndices = Set(assignment.map { $0 % photoCount }).sorted()
+        let sourceMaxSide = min(900, max(360, canvasSize.width * 0.6))
+
+        // 保留原始下标映射；万一某个媒体文件缺失，也不会让后续照片错位。
+        let loaded = usedIndices.map { index -> UIImage? in
+            let item = project.photos[index]
+            return store.mediaImage(for: item.localFileIdentifier, maxPixelSize: sourceMaxSide)
+                ?? store.mediaImage(for: item.thumbnailIdentifier, maxPixelSize: sourceMaxSide)
+        }
+        var photos: [UIImage] = []
+        var indexMap: [Int: Int] = [:]
+        for (position, image) in loaded.enumerated() {
+            if let image {
+                indexMap[usedIndices[position]] = photos.count
+                photos.append(image)
+            }
+        }
+        guard !photos.isEmpty else { return nil }
+
         var slotImages: [Int: UIImage] = [:]
         for (slotIndex, override) in project.configuration.slotPhotoOverrides {
-            if let image = store.mediaImage(for: override.localFileIdentifier)
-                ?? store.mediaImage(for: override.thumbnailIdentifier) {
+            if let image = store.mediaImage(for: override.localFileIdentifier, maxPixelSize: sourceMaxSide)
+                ?? store.mediaImage(for: override.thumbnailIdentifier, maxPixelSize: sourceMaxSide) {
                 slotImages[slotIndex] = image
             }
         }
+        let compactAssignment = assignment.compactMap { indexMap[$0 % photoCount] }
         let clipPath: CGPath? = project.configuration.mosaicScheme == .clip
             ? ShapeMask.path(for: project.shape, in: ShapeLayoutEngine.shapeRect(for: project.configuration, in: bounds))
             : nil
@@ -42,22 +65,15 @@ enum MosaicRenderer {
                       mode: project.configuration.photoAssignmentMode,
                       seed: project.id.uuidString,
                       slotImages: slotImages,
-                      clipPath: clipPath)
+                      clipPath: clipPath,
+                      photoAssignment: compactAssignment)
     }
 
     /// 统计当前形状所需块数、已选照片数与仍会重复的块数。
+    /// 与红色角标使用同一套判定，保证提醒文案和画面标记始终一致。
     static func repetitionInfo(for project: Project) -> (slots: Int, photos: Int, repeated: Int) {
-        let slots = ShapeLayoutEngine.slots(for: project.shape,
-                                            density: project.configuration.density,
-                                            photoCount: project.photos.count,
-                                            configuration: project.configuration,
-                                            in: CGRect(origin: .zero, size: defaultCanvasSize),
-                                            seed: project.id.uuidString)
-        let validOverrides = project.configuration.slotPhotoOverrides.keys.filter {
-            $0 >= 0 && $0 < slots.count
-        }.count
-        let unique = project.photos.count + validOverrides
-        return (slots.count, project.photos.count, max(0, slots.count - unique))
+        let flags = repeatedSlotFlags(for: project)
+        return (flags.count, project.photos.count, flags.filter { $0 }.count)
     }
 
     /// 每个槽位实际使用的照片索引（-1 表示该槽位已由单块替换的独立照片）。
@@ -89,11 +105,29 @@ enum MosaicRenderer {
     }
 
     /// 标记每个槽位是否为同一张照片的第 2 次及以后出现，用于红色重复提示脚标。
+    /// 单块替换的照片视为独立素材，不再计入重复。
     static func repeatedSlotFlags(for project: Project) -> [Bool] {
-        var seen = Set<Int>()
-        return slotAssignments(for: project).map { photoIndex in
-            guard photoIndex >= 0 else { return false }
-            return !seen.insert(photoIndex).inserted
+        let slots = ShapeLayoutEngine.slots(for: project.shape,
+                                            density: project.configuration.density,
+                                            photoCount: project.photos.count,
+                                            configuration: project.configuration,
+                                            in: CGRect(origin: .zero, size: defaultCanvasSize),
+                                            seed: project.id.uuidString)
+        let count = project.photos.count
+        guard count > 0 else { return Array(repeating: false, count: slots.count) }
+        let assignment = assignPhotos(count: count,
+                                      to: slots.count,
+                                      mode: project.configuration.photoAssignmentMode,
+                                      seed: project.id.uuidString)
+        var seenPhotoIndices = Set<Int>()
+        var seenOverrideIdentifiers = Set<String>()
+        return slots.enumerated().map { index, slot in
+            if let override = project.configuration.slotPhotoOverrides[slot.index] {
+                // 若同一张替换照片被重复用于多个槽位，仍标记为重复；否则视为独立照片。
+                return !seenOverrideIdentifiers.insert(override.localFileIdentifier).inserted
+            }
+            let photoIndex = assignment[index] % count
+            return !seenPhotoIndices.insert(photoIndex).inserted
         }
     }
 
@@ -104,7 +138,8 @@ enum MosaicRenderer {
                        mode: PhotoAssignmentMode = .sequential,
                        seed: String = "",
                        slotImages: [Int: UIImage] = [:],
-                       clipPath: CGPath? = nil) -> UIImage? {
+                       clipPath: CGPath? = nil,
+                       photoAssignment: [Int]? = nil) -> UIImage? {
         guard !photos.isEmpty, !slots.isEmpty else { return nil }
         let isCluster = configuration.mosaicScheme == .cluster
         // 聚合为拍立得白边卡片，保留原始横竖构图，在卡内等比填满；其余方案先裁成方形。
@@ -114,7 +149,7 @@ enum MosaicRenderer {
         let overrideImages = isCluster
             ? slotImages.mapValues { normalizeOrientation($0) }
             : slotImages.mapValues { centerCroppedSquare(normalizeOrientation($0)) }
-        let assignment = assignPhotos(count: cropped.count, to: slots.count, mode: mode, seed: seed)
+        let assignment = photoAssignment ?? assignPhotos(count: cropped.count, to: slots.count, mode: mode, seed: seed)
 
         let format = UIGraphicsImageRendererFormat()
         format.opaque = !configuration.isTransparentBackground
@@ -129,18 +164,21 @@ enum MosaicRenderer {
             }
 
             for (index, slot) in slots.enumerated() {
-                let photo = overrideImages[slot.index] ?? cropped[assignment[index] % cropped.count]
-                let rect = CGRect(
-                    x: slot.center.x - slot.size.width / 2,
-                    y: slot.center.y - slot.size.height / 2,
-                    width: slot.size.width,
-                    height: slot.size.height
-                )
-                if isCluster {
-                    let angle = clusterRotation(seed: seed, index: slot.index)
-                    drawClusterTile(photo, in: rect, context: context, rotation: angle)
-                } else {
-                    photo.draw(in: rect)
+                autoreleasepool {
+                    let photo = overrideImages[slot.index]
+                        ?? cropped[assignment[index] % max(1, cropped.count)]
+                    let rect = CGRect(
+                        x: slot.center.x - slot.size.width / 2,
+                        y: slot.center.y - slot.size.height / 2,
+                        width: slot.size.width,
+                        height: slot.size.height
+                    )
+                    if isCluster {
+                        let angle = clusterRotation(seed: seed, index: slot.index)
+                        drawClusterTile(photo, in: rect, context: context, rotation: angle)
+                    } else {
+                        photo.draw(in: rect)
+                    }
                 }
             }
 
@@ -286,14 +324,17 @@ enum MosaicRenderer {
     }
 
     /// 等比居中裁成正方形，不做形状轮廓裁切。
+    /// 按 CGImage 像素坐标裁剪，避免 @2x/@3x 图片误用点坐标导致只裁到左上角。
     private static func centerCroppedSquare(_ image: UIImage) -> UIImage {
-        let width = image.size.width, height = image.size.height
-        let side = min(width, height)
+        guard let cgImage = image.cgImage else { return image }
+        let pixelWidth = CGFloat(cgImage.width)
+        let pixelHeight = CGFloat(cgImage.height)
+        let side = min(pixelWidth, pixelHeight)
         guard side > 0 else { return image }
-        let crop = CGRect(x: (width - side) / 2, y: (height - side) / 2,
+        let crop = CGRect(x: (pixelWidth - side) / 2, y: (pixelHeight - side) / 2,
                           width: side, height: side)
-        guard let cgImage = image.cgImage?.cropping(to: crop) else { return image }
-        return UIImage(cgImage: cgImage)
+        guard let cropped = cgImage.cropping(to: crop) else { return image }
+        return UIImage(cgImage: cropped, scale: image.scale, orientation: .up)
     }
 
     private static func uiColor(hex: String) -> UIColor {

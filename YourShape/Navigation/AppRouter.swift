@@ -70,9 +70,10 @@ final class AppRouter: ObservableObject {
         append(.create(shapeTemplate: shape), to: .home)
     }
 
-    /// 直接切换到底部导航的创作页（保持已有创作栈）。
+    /// 从底部 Tab 进入创作页：清空创作栈，始终回到创作根页面。
     func openCreateTab() {
         selectedTab = .create
+        resetPath(for: .create)
     }
 
     func openGallery() {

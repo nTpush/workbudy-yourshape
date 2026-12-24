@@ -7,8 +7,11 @@ struct SecondaryButton: View {
     var isDisabled: Bool = false
     let action: () -> Void
 
+    @State private var lastTap = Date.distantPast
+
     var body: some View {
         Button {
+            guard shouldFireButtonTap(lastTap: &lastTap) else { return }
             HapticFeedback.light()
             action()
         } label: {
@@ -30,7 +33,7 @@ struct SecondaryButton: View {
             .foregroundStyle(isDisabled ? AppColors.secondaryText : AppColors.primaryText)
             .contentShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle(isDisabled: isDisabled))
         .disabled(isDisabled)
     }
 }

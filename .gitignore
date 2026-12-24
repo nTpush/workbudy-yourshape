@@ -24,3 +24,6 @@ build/
 
 # Swift Package Manager
 .swiftpm/
+
+# Xcode Cloud 误触生成的本地配置
+xcodecloud/

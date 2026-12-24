@@ -29,7 +29,7 @@ struct AppCopy {
         case brandName, tagline
         case welcomeTitle, welcomeAuthor, welcomeSkip
         case startCreating, myWorks, settingsAbout, back, done, close
-        case rendering
+        case rendering, processing, importingPhotos, replacingPhoto, savingWork, exportingImage
         case versionLine, infoSupport, backToHome
         case languageSwitchHint
 
@@ -105,6 +105,15 @@ struct AppCopy {
         name == "未命名作品" ? self[.unnamedProject] : name
     }
 
+    /// 按界面语言格式化作品日期，避免中文界面出现英文日期。
+    func formattedDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: language == .zh ? "zh_CN" : "en_US")
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter.string(from: date)
+    }
+
     /// 背景色板名称（与 AppColors.previewBackgrounds 顺序一致）。
     func backgroundName(_ chineseName: String) -> String {
         switch chineseName {
@@ -129,6 +138,11 @@ struct AppCopy {
         [
             .brandName: "聚形",
             .rendering: "正在拼合照片…",
+            .processing: "正在处理…",
+            .importingPhotos: "正在导入照片…",
+            .replacingPhoto: "正在替换照片…",
+            .savingWork: "正在保存作品…",
+            .exportingImage: "正在导出图片…",
             .tagline: "瞬间的集合，成为可被看见的形状。",
             .welcomeTitle: "聚形。",
             .welcomeAuthor: "春见",
@@ -278,6 +292,11 @@ struct AppCopy {
         [
             .brandName: "YourShape",
             .rendering: "Assembling your mosaic…",
+            .processing: "Processing…",
+            .importingPhotos: "Importing photos…",
+            .replacingPhoto: "Replacing photo…",
+            .savingWork: "Saving work…",
+            .exportingImage: "Exporting image…",
             .tagline: "A collection of moments, shaped to be seen.",
             .welcomeTitle: "YourShape.",
             .welcomeAuthor: "春见",

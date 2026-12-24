@@ -112,7 +112,9 @@ struct MosaicPreview: View {
                                                  in: bounds,
                                                  seed: snapshot.id.uuidString)
             let flags = MosaicRenderer.repeatedSlotFlags(for: snapshot)
-            let image = MosaicRenderer.render(project: snapshot, canvasSize: canvas)
+            let image = await Task.detached(priority: .userInitiated) {
+                MosaicRenderer.render(project: snapshot, canvasSize: canvas)
+            }.value
             if key == signature {
                 slots = layout
                 repeatedFlags = flags

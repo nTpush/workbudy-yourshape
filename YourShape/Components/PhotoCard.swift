@@ -26,7 +26,8 @@ struct PhotoCard: View {
     }
 
     private var thumbnail: UIImage? {
-        LocalFileStore.shared.mediaImage(for: photo.thumbnailIdentifier)
+        LocalFileStore.shared.mediaImage(for: photo.thumbnailIdentifier, maxPixelSize: 160)
+            ?? LocalFileStore.shared.mediaImage(for: photo.localFileIdentifier, maxPixelSize: 160)
     }
 
     var body: some View {
