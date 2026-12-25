@@ -96,10 +96,12 @@
     </ul>
 
     <h2>三、系统相册权限</h2>
-    <p>本 App <strong>不请求任何系统相册权限</strong>（既不读取相册，也不写入相册）。选择照片时由 iOS 系统提供的照片选择器完成，你主动挑选的照片才会被导入 App 沙盒用于创作。</p>
+    <p>本 App <strong>不请求读取相册的权限</strong>。选择照片时由 iOS 系统提供的照片选择器完成，只有你主动挑选的照片才会被导入 App 沙盒用于创作。</p>
+    <p>仅当你主动点击「导出到相册」时，本 App 才会向系统申请<strong>仅添加照片（Add Only）</strong>的权限，用于把该件作品图片写入你的系统相册。</p>
     <ul>
       <li>本 App 不会在后台浏览、读取或上传你原有的照片；</li>
-      <li>已保存的作品仅留在 App 内部，不会自动写入系统相册。</li>
+      <li>已保存的作品默认仅留在 App 内部，不会自动写入系统相册；是否导出完全由你决定；</li>
+      <li>导出的图片只写入你本机相册，不会上传至任何服务器。</li>
     </ul>
 
     <h2>四、第三方与儿童隐私</h2>
@@ -138,10 +140,12 @@
     </ul>
 
     <h2>3. Photo Library Permission</h2>
-    <p>The App <strong>does not request any photo library permission</strong>—neither read nor write access. Photos are chosen through the iOS system photo picker, and only the photos you explicitly select are imported into the App's sandbox for creation.</p>
+    <p>The App <strong>does not request read access</strong> to your photo library. Photos are chosen through the iOS system photo picker, and only the photos you explicitly select are imported into the App's sandbox for creation.</p>
+    <p>Only when you explicitly tap "Save to Photos" does the App request <strong>add-only</strong> permission to write that exported work image to your photo library.</p>
     <ul>
       <li>The App never browses, reads, or uploads your existing photos in the background;</li>
-      <li>Saved works remain inside the App and are never automatically written to your photo library.</li>
+      <li>Saved works remain inside the App by default and are never automatically written to your photo library; exporting is entirely optional;</li>
+      <li>Exported images are written only to your local photo library and are never uploaded to any server.</li>
     </ul>
 
     <h2>4. Third Parties and Children's Privacy</h2>
