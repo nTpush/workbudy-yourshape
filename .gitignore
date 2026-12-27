@@ -27,3 +27,6 @@ build/
 
 # Xcode Cloud 误触生成的本地配置
 xcodecloud/
+
+# WorkBuddy 图标元数据（非 Xcode 资源）
+*.miora
