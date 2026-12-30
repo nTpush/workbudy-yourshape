@@ -30,3 +30,6 @@ xcodecloud/
 
 # WorkBuddy 图标元数据（非 Xcode 资源）
 *.miora
+
+# 本地素材收集目录（不进工程与仓库）
+assets/
